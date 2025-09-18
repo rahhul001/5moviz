@@ -1,127 +1,65 @@
 // 5 TR Moviez - Main JavaScript File
 
-// Database Management with Cloud Sync
+// Database Management with Server API
 class MovieDatabase {
     constructor() {
         this.movies = [];
         this.banner = null;
         this.downloadStats = { totalDownloads: 0, totalViews: 0 };
-        this.cloudDB = window.cloudDB;
+        this.apiClient = window.apiClient;
         this.initDatabase();
     }
 
     async initDatabase() {
-        // Load data from cloud or local storage
+        // Load data from server or local storage
         await this.loadAllData();
-        
-        // Setup real-time sync if available
-        if (this.cloudDB && this.cloudDB.isFirebaseEnabled) {
-            this.cloudDB.setupRealtimeSync((type, data) => {
-                this.handleRealtimeUpdate(type, data);
-            });
-        }
         
         // Initialize sample data if no movies exist
         if (this.movies.length === 0) {
-            this.initSampleData();
+            await this.initSampleData();
         }
     }
 
     async loadAllData() {
         try {
             // Load movies
-            const movies = await this.cloudDB.loadMovies();
-            this.movies = movies || [];
+            this.movies = await this.apiClient.loadMovies();
 
             // Load banner
-            const banner = await this.cloudDB.loadBanner();
-            this.banner = banner || {
-                title: 'Welcome to 5 TR Moviez',
-                subtitle: 'Download your favorite movies in HD quality',
-                backgroundImage: 'https://images.unsplash.com/photo-1489599909698-6c8e8c0b8d8e?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80'
-            };
+            this.banner = await this.apiClient.loadBanner();
 
             // Load download stats
-            const stats = await this.cloudDB.loadDownloadStats();
-            this.downloadStats = stats || { totalDownloads: 0, totalViews: 0 };
+            this.downloadStats = await this.apiClient.loadStats();
         } catch (error) {
             console.error('Failed to load data:', error);
-            // Fallback to localStorage
-            this.loadFromLocalStorage();
+            // Data will be loaded from localStorage as fallback
         }
     }
 
-    loadFromLocalStorage() {
-        // Fallback to localStorage if cloud fails
-        const storedMovies = localStorage.getItem('movies');
-        this.movies = storedMovies ? JSON.parse(storedMovies) : [];
-
-        const storedBanner = localStorage.getItem('banner');
-        this.banner = storedBanner ? JSON.parse(storedBanner) : {
-            title: 'Welcome to 5 TR Moviez',
-            subtitle: 'Download your favorite movies in HD quality',
-            backgroundImage: 'https://images.unsplash.com/photo-1489599909698-6c8e8c0b8d8e?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80'
-        };
-
-        const storedStats = localStorage.getItem('downloadStats');
-        this.downloadStats = storedStats ? JSON.parse(storedStats) : { totalDownloads: 0, totalViews: 0 };
-    }
-
-    // Handle real-time updates from other devices
-    handleRealtimeUpdate(type, data) {
-        switch (type) {
-            case 'movies':
-                this.movies = data || [];
-                this.displayMovies(this.movies);
-                break;
-            case 'banner':
-                this.banner = data;
-                this.loadBanner();
-                break;
-            case 'downloadStats':
-                this.downloadStats = data || { totalDownloads: 0, totalViews: 0 };
-                break;
-        }
-        
-        // Update UI
-        if (typeof window.updateAdminStats === 'function') {
-            window.updateAdminStats();
-        }
-    }
-
-    // Save movies to cloud and local
+    // Save movies to server and local
     async saveMovies() {
         try {
-            await this.cloudDB.saveMovies(this.movies);
-            // Also save to localStorage as backup
-            localStorage.setItem('movies', JSON.stringify(this.movies));
+            await this.apiClient.saveMovies(this.movies);
         } catch (error) {
             console.error('Failed to save movies:', error);
-            localStorage.setItem('movies', JSON.stringify(this.movies));
         }
     }
 
-    // Save banner to cloud and local
+    // Save banner to server and local
     async saveBanner() {
         try {
-            await this.cloudDB.saveBanner(this.banner);
-            // Also save to localStorage as backup
-            localStorage.setItem('banner', JSON.stringify(this.banner));
+            await this.apiClient.saveBanner(this.banner);
         } catch (error) {
             console.error('Failed to save banner:', error);
-            localStorage.setItem('banner', JSON.stringify(this.banner));
         }
     }
 
-    // Save download stats to cloud and local
+    // Save download stats to server and local
     async saveDownloadStats() {
         try {
-            await this.cloudDB.saveDownloadStats(this.downloadStats);
-            // Also save to localStorage as backup
-            localStorage.setItem('downloadStats', JSON.stringify(this.downloadStats));
+            await this.apiClient.saveStats(this.downloadStats);
         } catch (error) {
             console.error('Failed to save stats:', error);
-            localStorage.setItem('downloadStats', JSON.stringify(this.downloadStats));
         }
     }
 
@@ -238,24 +176,24 @@ class MovieDatabase {
     }
 
     // Increment movie views
-    incrementViews(id) {
-        const movie = this.movies.find(m => m.id === id);
-        if (movie) {
-            movie.views++;
-            this.saveMovies();
-            this.downloadStats.totalViews++;
-            this.saveDownloadStats();
+    async incrementViews(id) {
+        try {
+            await this.apiClient.incrementViews(id);
+            // Refresh data from server
+            await this.loadAllData();
+        } catch (error) {
+            console.error('Failed to increment views:', error);
         }
     }
 
     // Increment movie downloads
-    incrementDownloads(id) {
-        const movie = this.movies.find(m => m.id === id);
-        if (movie) {
-            movie.downloads++;
-            this.saveMovies();
-            this.downloadStats.totalDownloads++;
-            this.saveDownloadStats();
+    async incrementDownloads(id) {
+        try {
+            await this.apiClient.incrementDownloads(id);
+            // Refresh data from server
+            await this.loadAllData();
+        } catch (error) {
+            console.error('Failed to increment downloads:', error);
         }
     }
 

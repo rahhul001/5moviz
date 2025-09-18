@@ -102,20 +102,10 @@ function showSection(sectionName) {
 
 // Load movies table
 async function loadMoviesTable() {
-    let movies = [];
-    if (window.cloudDB && window.cloudDB.isFirebaseEnabled) {
-        try {
-            movies = await window.cloudDB.loadMovies() || [];
-        } catch (error) {
-            console.error('Failed to load movies from cloud:', error);
-            movies = JSON.parse(localStorage.getItem('movies') || '[]');
-        }
-    } else {
-        movies = JSON.parse(localStorage.getItem('movies') || '[]');
-    }
-    
-    const tbody = document.getElementById('movies-table-body');
-    tbody.innerHTML = '';
+    try {
+        const movies = await window.apiClient.loadMovies();
+        const tbody = document.getElementById('movies-table-body');
+        tbody.innerHTML = '';
     
     movies.forEach(movie => {
         const row = document.createElement('tr');
