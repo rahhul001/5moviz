@@ -411,7 +411,7 @@
                 <h2>Admin Login</h2>
             </div>
             <div class="modal-body">
-                <form id="login-form">
+                <form id="login-form" onsubmit="handleLogin(event)">
                     <div class="form-group">
                         <label for="admin-username">Username</label>
                         <input type="text" id="admin-username" required>
@@ -433,3 +433,4 @@
     <script src="admin-script.js"></script>
 </body>
 </html>
+
